@@ -1844,8 +1844,10 @@ async function send() {
         messages.splice(-2);
         busy = null;
         setBusy(false);
-        $("input").value = user.text;
-        attachments = [...user.images, ...user.files];
+        const draft = $("input").value;
+        $("input").value = draft.trim() ? `${user.text}\n\n${draft}` : user.text;
+        attachments = [...user.images, ...user.files, ...attachments];
+        if (mobileChat) setComposerCollapsed(false);
         renderAttachments(); autosize();
         renderChat();
         paintLive();
