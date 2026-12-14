@@ -17,13 +17,13 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "terminal"))
 IMAGE_SEEDS = itertools.count(1000)
 
 
 class Fixture(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=str(ROOT / "serve"), **kwargs)
+        super().__init__(*args, directory=str(ROOT / "terminal" / "serve"), **kwargs)
 
     def log_message(self, *_args):
         pass

@@ -19,7 +19,7 @@ import time
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "terminal"))
 DATA = Path(r"C:\AI\Strata-data")
 
 
@@ -123,7 +123,7 @@ def run_model(model, folder, refs):
               "configured_policy": cfg["images"].get("gpu_policy", "auto"), "tests": {}}
     log_path = folder / f"{model}-server.log"
     with log_path.open("w", encoding="utf-8") as log:
-        proc = subprocess.Popen([sys.executable, "-u", str(ROOT / "serve/server.py"), "--engine", "strata",
+        proc = subprocess.Popen([sys.executable, "-u", str(ROOT / "terminal/serve/server.py"), "--engine", "strata",
             "--config", str(path), "--port", "8081"], cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT,
             creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
         try:

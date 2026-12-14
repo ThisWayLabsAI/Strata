@@ -1,6 +1,6 @@
 // Pure contract checks, no DOM, GPU or external packages.
 const {test} = require("node:test"), assert = require("node:assert/strict"), fs = require("node:fs"), vm = require("node:vm"), path = require("node:path");
-for (const name of ["image-tools.js", "image-edit-controls.js"]) vm.runInThisContext(fs.readFileSync(path.join(__dirname,"../serve/web",name),"utf8"));
+for (const name of ["image-tools.js", "image-edit-controls.js"]) vm.runInThisContext(fs.readFileSync(path.join(__dirname,"../terminal/serve/web",name),"utf8"));
 const api = StrataImageEditing;
 test("No selected controls leave prompt bytes unchanged in both modes", () => {
   for (const operation of ["generate","edit"]) assert.equal(api.compose("A café cat\n",{},operation,1), "A café cat\n");

@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
-const source = fs.readFileSync(path.join(__dirname, "../serve/web/monitor.js"), "utf8").replace(/\npoll\(\);\s*$/, "\n");
+const source = fs.readFileSync(path.join(__dirname, "../terminal/serve/web/monitor.js"), "utf8").replace(/\npoll\(\);\s*$/, "\n");
 const sharedSlot = "strata.apikey", legacySlot = "strata.monitor.key";
 function storage(blocked) {
   const values = new Map();

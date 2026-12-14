@@ -4,7 +4,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "terminal"))
 from serve.model_registry import Registry
 from serve.server import serve
 from serve.test_model_registry import service

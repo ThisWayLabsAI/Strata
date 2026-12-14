@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Strata</title>
+<link rel="icon" href="web/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="web/tokens.css">
+<link rel="stylesheet" href="web/components.css">
+<link rel="stylesheet" href="web/app.css">
+<script>
+  // the theme before the first paint: the saved choice, else the system's
+  try {
+    const t = localStorage.getItem("strata.theme") ||
+      (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    document.documentElement.dataset.theme = t;
+  } catch (e) {}
+</script>
+</head>
+<body>
+<header class="st-header">
+  <a class="st-header__brand" href="https://github.com/Niko1221/Strata" target="_blank" rel="noopener noreferrer" title="Strata on GitHub" data-i18n-title="header.github">Strata</a>
+  <nav class="st-tabs" role="tablist" aria-label="Views" data-i18n-label="tab.views">
+    <button class="st-tab" role="tab" id="tab-btn-chat" aria-controls="view-chat" aria-selected="true" data-tab="chat">
+      <svg class="st-icon st-icon--sm"><use href="web/sprite.svg#i-chat"/></svg><span data-i18n="tab.chat">Chat</span></button>
+    <button class="st-tab" role="tab" id="tab-btn-images" aria-controls="view-images" aria-selected="false" data-tab="images" hidden>
+      <svg class="st-icon st-icon--sm"><use href="web/sprite.svg#i-image"/></svg><span data-i18n="tab.images">Images</span></button>
+    <button class="st-tab" role="tab" id="tab-btn-monitor" aria-controls="view-monitor" aria-selected="false" data-tab="monitor">
+      <svg class="st-icon st-icon--sm"><use href="web/sprite.svg#i-activity"/></svg><span data-i18n="tab.monitor">Monitor</span></button>
+    <button class="st-tab" role="tab" id="tab-btn-experts" aria-controls="view-experts" aria-selected="false" data-tab="experts" hidden>
+      <svg class="st-icon st-icon--sm"><use href="web/sprite.svg#i-experts"/></svg><span>Experts</span></button>
+    <button class="st-tab" role="tab" id="tab-btn-about" aria-controls="view-about" aria-selected="false" data-tab="about">
+      <svg class="st-icon st-icon--sm"><use href="web/sprite.svg#i-info"/></svg><span data-i18n="tab.about">About</span></button>
+  </nav>
+  <span class="st-header__spacer"></span>
+  <button class="st-btn st-btn--secondary" id="threads-btn" aria-haspopup="dialog">Chats</button>
+  <span class="st-pill" id="pill" data-state="idle" role="status" aria-live="polite">
+    <span class="st-pill__dot"></span><span id="pill-text" data-i18n="pill.connecting">Connecting&hellip;</span></span>
+  <button class="st-btn st-btn--secondary" id="unload-btn" type="button" title="Waiting for the server" disabled>&hellip;</button>
+  <button class="st-btn st-btn--icon" id="theme-btn" title="Light / dark" aria-label="Switch between light and dark" data-i18n-title="theme.title" data-i18n-label="theme.label">
+    <svg class="st-icon"><use id="theme-icon" href="web/sprite.svg#i-moon"/></svg></button>
+</header>
+
+<main>
+  <!-- ============================ Chat ============================ -->
+  <section class="view view--chat" id="view-chat" role="tabpanel" aria-labelledby="tab-btn-chat">
+    <div class="chat-scroll" id="chat-scroll">
+      <div class="thread-heading"><span id="thread-title" class="thread-title"></span><label class="private-toggle"><input id="private-chat" type="checkbox" aria-describedby="private-chat-status">Private chat</label></div>
+      <p id="private-chat-status" class="muted small" hidden>Private: chat, draft and generated images stay in this tab's memory. Requests are excluded from API Monitor capture and live text previews. Leaving or reloading discards this tab's copy; earlier saved copies remain in Chats. Server/tool logs and model caches still apply; downloads and exports are saved when you choose them.</p>
+      <p id="thread-storage-error" role="alert" hidden></p>
+      <div class="chat" id="chat">
+        <div class="chat-empty" id="chat-empty">
+          <div class="chat-empty__title">Ask anything</div>
+          <div class="chat-empty__sub" id="chat-empty-sub">The model runs on this PC. Nothing leaves it.</div>
+        </div>
+      </div>
+    </div>
+    <div id="chat-options-backdrop" aria-hidden="true"></div>
+    <div class="composer-wrap">
+      <div class="chat-jump" id="chat-jump" hidden>
+        <button type="button" class="st-btn st-btn--secondary" id="jump-latest">Jump to latest</button>
+      </div>
+      <form class="st-composer" id="composer">
+        <button type="button" id="composer-expand" class="st-btn" aria-label="Expand composer" aria-controls="input">Ask a follow-up…</button>
+        <div id="chat-options">
+        <div id="chat-options-heading"><h2 id="chat-options-title">Chat options</h2><button type="button" id="chat-options-close" class="st-btn st-btn--icon" aria-label="Close chat options" title="Close chat options"><svg class="st-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <div id="chat-model-row" hidden>
+          <label>Model <select id="chat-model" class="st-input" aria-describedby="chat-model-status"></select></label>
+          <span id="chat-model-status" class="muted small" role="status"></span>
+        </div>
+        <div class="chat-image-opt-in" id="chat-image-row" hidden><label><input type="checkbox" id="chat-image-enabled">Create images in chat</label><button type="button" id="chat-image-settings" class="st-btn st-btn--secondary" aria-controls="chat-image-inputs" aria-expanded="false" hidden>Image settings</button><span class="muted small">Attachments stay for analysis unless selected as references.</span></div>
+        <div id="chat-image-inputs" class="chat-image-inputs" hidden>
+          <label>Image operation <select class="st-input" id="chat-image-operation"><option value="generate">Generate</option><option value="edit">Edit selected source</option></select></label>
+          <div id="chat-image-references"></div>
+          <button type="button" class="st-btn st-btn--secondary" id="chat-image-browse-file">Choose image</button>
+          <input type="file" id="chat-image-original-file" accept=".png,.jpg,.jpeg,.webp,application/octet-stream" hidden>
+          <details class="chat-image-help"><summary>File picker help</summary><p class="muted small">The file picker depends on your phone/browser. Tap an attached image's filename to check its recipe and received file details.</p></details>
+          <p id="chat-image-guidance" class="muted small" role="status"></p>
+          <p class="muted small">Reference inputs are temporary; reattach or select a saved output after refresh. Chat edits affect the whole image. Use Images for brush selection and local pixel protection. Camera changes remain experimental.</p>
+        </div>
+        <div class="mobile-composer-actions"><button type="button" class="st-btn st-btn--secondary" id="chat-options-export">Export chat</button><button type="button" class="st-btn st-btn--secondary" id="chat-options-sampling"><svg class="st-icon" aria-hidden="true"><use href="web/sprite.svg#i-settings"/></svg>Sampling and thinking</button></div>
+        </div>
+        <div class="attachments" id="attachments" hidden></div>
+        <textarea id="input" rows="2" placeholder="Ask anything&hellip;" aria-label="Message" autocomplete="off"></textarea>
+        <div class="st-composer__bar">
+          <button type="button" class="st-btn st-btn--icon" id="attach-btn" title="Attach a text file (or drop it here)" aria-label="Attach a file">
+            <svg class="st-icon"><use href="web/sprite.svg#i-attach"/></svg></button>
+          <button type="button" class="st-btn st-btn--icon" id="chat-image-toggle" title="Create images in chat: off" aria-label="Create images in chat" aria-pressed="false" hidden><svg class="st-icon" aria-hidden="true"><use href="web/sprite.svg#i-image"/></svg><svg class="chat-image-toggle-check" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 6l3 3 5-6"/></svg></button>
+          <button type="button" class="st-btn st-btn--secondary" id="chat-model-settings" aria-label="Model settings" aria-controls="chat-model-row" aria-expanded="false" hidden>Model</button>
+          <input type="file" id="file" multiple hidden>
+          <button type="button" class="st-btn st-btn--icon" id="new-btn" title="New chat" aria-label="New chat">
+            <svg class="st-icon"><use href="web/sprite.svg#i-new-chat"/></svg></button>
+          <button type="button" class="st-btn st-btn--icon" id="composer-options-toggle" title="Chat options" aria-label="Chat options" aria-controls="chat-options" aria-expanded="false"><svg class="st-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 7h7m4 0h5M4 17h3m4 0h9"/><circle cx="13" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+          <button type="button" class="st-btn st-btn--icon" id="export-btn" title="Save this chat as Markdown" aria-label="Save this chat">
+            <svg class="st-icon"><use href="web/sprite.svg#i-download"/></svg></button>
+          <button type="button" class="st-btn st-btn--icon" id="sampling-btn" title="Sampling and thinking" aria-label="Sampling and thinking">
+            <svg class="st-icon"><use href="web/sprite.svg#i-settings"/></svg></button>
+          <span class="spacer"></span>
+          <span class="composer-hint" id="composer-hint"></span>
+          <button type="button" class="st-btn st-btn--icon" id="composer-collapse" title="Collapse composer" aria-label="Collapse composer" aria-controls="input"><svg class="st-icon" aria-hidden="true"><use href="web/sprite.svg#i-chevron"/></svg></button>
+          <button type="button" class="st-btn st-btn--secondary st-btn--icon" id="stop-btn" aria-label="Stop generating" title="Stop generating" hidden>
+            <svg class="st-icon st-icon--sm"><use href="web/sprite.svg#i-stop"/></svg></button>
+          <button type="submit" class="st-btn st-btn--primary st-btn--send" id="send-btn" aria-label="Send">
+            <svg class="st-icon"><use href="web/sprite.svg#i-send"/></svg></button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============================ Images ============================ -->
+  <section class="view view--images" id="view-images" role="tabpanel" aria-labelledby="tab-btn-images" hidden>
+    <div class="about">
+      <form class="st-card img-form" id="img-form" novalidate>
+        <span class="card-title" id="img-title">Make an image</span>
+        <label class="st-field">Operation<select class="st-input" id="img-operation"><option value="generate">Generate</option><option value="edit" disabled>Edit a source image</option></select></label>
+        <details class="st-collapse" id="img-reference-panel">
+          <summary>Reference images (optional)</summary>
+          <div class="st-collapse__body img-template-body">
+            <p class="muted small" id="img-reference-status" role="status">Checking reference support…</p>
+            <fieldset id="img-reference-inputs" disabled>
+              <input type="file" id="img-reference-files" accept="image/png,image/jpeg,image/webp" aria-label="Reference image files" multiple hidden>
+              <input type="file" id="img-reference-original-files" accept=".png,.jpg,.jpeg,.webp,application/octet-stream" multiple hidden>
+              <button type="button" class="st-btn st-btn--secondary" id="img-reference-browse-files">Browse original image files</button>
+              <p class="muted small">Try Browse for the original downloaded PNG. Your phone/browser decides which picker opens. File details shows the received format and recipe status.</p>
+              <button type="button" class="img-upload" id="img-reference-upload" aria-describedby="img-upload-limits">
+                <svg class="st-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4m-4 4 4-4 4 4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>
+                <strong>Add reference images</strong>
+                <span class="img-upload-desktop">Drop images here or click to browse</span>
+                <span class="img-upload-mobile">Choose photos or files</span>
+                <span class="small muted" id="img-upload-limits">PNG, JPEG or WebP · up to 3 images · 8 MB each</span>
+              </button>
+              <label class="st-field">Image URL<input class="st-input" type="url" id="img-reference-url" placeholder="https://…"></label>
+              <button type="button" class="st-btn st-btn--secondary" id="img-reference-add-url">Import URL</button>
+            </fieldset>
+            <div id="img-reference-list" aria-label="Reference images"></div>
+            <p class="muted small">Up to 3 still PNG/JPEG/WebP images, 8 MB each, 20 MB total, 16 megapixels each. In Edit, image 1 is the source. Describe changes and refer to image numbers in your prompt. Roles are labels for your workflow. URL hosts must allow browser access; otherwise download and upload. References stay in memory until you refresh; keep originals to reuse an edit recipe.</p>
+          </div>
+        </details>
+        <details class="st-collapse">
+          <summary>Starter &amp; saved templates<svg class="st-icon st-icon--sm st-chev"><use href="web/sprite.svg#i-chevron"/></svg></summary>
+          <div class="st-collapse__body img-template-body">
+            <label class="st-field">Template<select class="st-input" id="img-template"></select></label>
+            <label class="st-field">Subject / requested changes (for starters)<input class="st-input" id="img-subject" maxlength="2000" placeholder="Generate: describe the scene. Edit: describe what to change."></label>
+            <button type="button" class="st-btn st-btn--secondary" id="img-apply-template" disabled>Apply template</button>
+            <label class="st-field">Save current prompt and settings as<input class="st-input" id="img-template-name" maxlength="80" placeholder="Template name"></label>
+            <div class="img-template-actions">
+              <button type="button" class="st-btn st-btn--secondary" id="img-save-template">Save template</button>
+              <button type="button" class="st-btn st-btn--secondary" id="img-delete-template" disabled>Delete saved template</button>
+            </div>
+            <p class="muted small">Apply keeps your selected mode and reference images, and adds guidance for their current order and roles. Reapply after changing mode or references. In Edit, requested changes are optional; leave blank to apply the template treatment. Review manually written image references in saved prompts. Sheet templates request no lettering; review the result. Saved templates stay in this browser.</p>
+          </div>
+        </details>
+        <div class="img-template-actions">
+          <button type="button" class="st-btn st-btn--secondary" id="img-load-recipe">Load recipe from PNG</button>
+          <input type="file" id="img-recipe-file" accept="image/png,.png" hidden>
+        </div>
+        <p class="muted small">PNG downloads keep the prompt and seed. Re-saving in another app can remove the recipe.</p>
+        <p class="muted small" id="img-recipe-info" hidden></p>
+        <textarea class="st-input img-prompt" id="img-prompt" rows="3" maxlength="16384" placeholder="Describe the image&hellip;" aria-label="Prompt"></textarea>
+        <details class="st-collapse" id="img-edit-controls">
+          <summary>Camera, lighting &amp; edit region</summary>
+          <div class="st-collapse__body img-template-body">
+            <fieldset id="img-edit-presets" class="img-preset-grid">
+              <label class="st-field">View direction (experimental)<select class="st-input" id="img-camera"></select></label>
+              <label class="st-field">Camera elevation (experimental)<select class="st-input" id="img-elevation"></select></label>
+              <label class="st-field img-framing-field">Framing / zoom<select class="st-input" id="img-framing"></select></label>
+              <label class="st-field">Lighting<select class="st-input" id="img-lighting"></select></label>
+              <button type="button" class="st-btn st-btn--secondary" id="img-preset-reset">Reset presets</button>
+            </fieldset>
+            <p class="muted small">Camera changes are experimental: the installed model can ignore viewpoint requests, especially with multiple subjects. Presets are not precise 3D controls. Camera and lighting apply globally and may change texture. Local brush edits can protect the unselected scene below.</p>
+            <fieldset id="img-region-controls" disabled>
+              <label class="img-region-toggle"><input type="checkbox" id="img-region-enabled"> Mark an edit region on source image 1</label>
+              <div id="img-region-editor" hidden>
+                <div class="img-options">
+                  <label class="st-field">Selection tool<select class="st-input" id="img-region-tool"><option value="brush">Brush</option><option value="box">Box</option></select></label>
+                  <label class="st-field">Brush size <output id="img-brush-size-label">8%</output><input id="img-brush-size" type="range" min="2" max="30" value="8" aria-label="Brush size percent of image short edge"></label>
+                </div>
+                <label class="img-region-toggle"><input type="checkbox" id="img-brush-erase"> Erase brush marks</label>
+                <label class="img-region-toggle"><input type="checkbox" id="img-region-preserve" checked> Keep unselected areas unchanged</label>
+                <p class="muted small" id="img-region-preserve-help">Local edits keep source resolution and paste only selected pixels back into the original. Small selections are enlarged for the model. Camera, framing or lighting presets apply globally and disable this protection.</p>
+                <p class="muted small" id="img-region-help">Paint the area with mouse or touch; adjust brush size or erase to refine it. Undo keeps the last five strokes. Box remains available. Keyboard: Select center works with either tool; arrows move/resize only a box. Describe the change in Prompt. The original stays intact; the guide uses one reference slot. This guides the model, not exact pixel protection.</p>
+                <canvas id="img-region-canvas" width="512" height="512" tabindex="0" role="img" aria-label="Source image region selector" aria-describedby="img-region-help"></canvas>
+                <div class="img-template-actions"><button type="button" class="st-btn st-btn--secondary" id="img-region-center">Select center</button><button type="button" class="st-btn st-btn--secondary" id="img-region-undo" disabled>Undo stroke</button><button type="button" class="st-btn st-btn--secondary" id="img-region-clear">Clear region</button></div>
+              </div>
+            </fieldset>
+            <p class="muted small" id="img-region-status" role="status">Select Edit and upload a source to mark a region.</p>
+            <label class="st-field" id="img-effective-label" hidden>Prompt that will be sent<textarea class="st-input" id="img-effective-prompt" rows="5" readonly></textarea></label>
+          </div>
+        </details>
+        <div class="img-seed-toolbar">
+          <label class="st-field img-seed-mode-field"><span class="st-label">Seed mode</span>
+            <select class="st-input" id="img-seed-mode"><option value="random">Random</option><option value="fixed">Fixed</option></select></label>
+          <button type="button" class="st-btn st-btn--secondary" id="img-new-seed" title="Pick a new random fixed seed">New seed</button>
+        </div>
+        <div class="img-options">
+          <label class="st-field"><span class="st-label">Size</span>
+            <select class="st-input" id="img-size">
+              <option>1024x1024</option><option>1536x1024</option><option>1024x1536</option>
+              <option>768x768</option><option>512x512</option></select></label>
+          <label class="st-field" id="img-fixed-seed"><span class="st-label">Fixed seed</span>
+            <input class="st-input" id="img-seed" type="number" min="0" max="9007199254740991" step="1" value="0" aria-describedby="img-seed-help" disabled></label>
+        </div>
+        <p class="muted small" id="img-seed-help">Fixed seed range: 0&ndash;9007199254740991. New seed picks a random value and switches to Fixed.</p>
+        <label class="st-field">Steps (optional)<input class="st-input" id="img-steps" type="number" min="1" max="100" step="1" placeholder="Server default"></label>
+        <label class="st-field">Recent seeds (last 10)
+          <select class="st-input" id="img-recent-seeds" disabled><option value="">No seeds used yet</option></select></label>
+        <p class="muted small">Successful image seeds are saved in this browser. Choose one to reuse it with Fixed.</p>
+      </form>
+      <div class="img-results" id="img-results"></div>
+    </div>
+    <div class="img-actions">
+      <div class="img-job-status"><span class="muted small" id="img-hint" role="status">One image at a time; chat waits while it generates.</span><progress id="img-progress" aria-label="Image generation in progress" hidden></progress></div>
+      <button type="submit" form="img-form" class="st-btn st-btn--primary" id="img-go">Generate</button>
+      <button type="button" class="st-btn st-btn--secondary" id="img-stop" hidden>Cancel</button>
+    </div>
+  </section>
+
+  <!-- ============================ Monitor ============================ -->
+  <section class="view view--monitor" id="view-monitor" role="tabpanel" aria-labelledby="tab-btn-monitor" hidden>
+    <div class="monitor">
+      <div class="st-card">
+        <a class="st-btn st-btn--secondary" href="/api-monitor" target="_blank" rel="noopener">API Monitor (opens in a new tab)</a>
+        <p class="muted small">Inspect API requests and load or unload the model. Requires API monitoring to be enabled on this server.</p>
+      </div>
+      <div class="st-card state-card">
+        <div class="state-card__head">
+          <span class="card-title">Model state</span>
+          <span class="badges" id="state-badges">
+            <span class="st-badge" data-s="idle">Idle</span>
+            <span class="st-badge" data-s="unloaded">Unloaded</span>
+            <span class="st-badge st-badge--reading" data-s="reading">Reading</span>
+            <span class="st-badge st-badge--generating" data-s="generating">Generating</span>
+            <span class="st-badge st-badge--queued" data-s="queued">Queued</span>
+            <span class="st-badge st-badge--error" data-s="error">Error</span>
+          </span>
+        </div>
+        <div class="state-card__row"><span id="state-label">Waiting for a request</span><span class="muted" id="state-detail"></span></div>
+        <div class="st-progress" id="state-progress"><div class="st-progress__bar" id="state-bar" style="width:0%"></div></div>
+      </div>
+
+      <div class="metrics" id="metrics">
+        <!-- filled by app.js: Speed, GPU load, VRAM, GPU temp, Power, PCIe, CPU, Disk read -->
+      </div>
+
+      <div class="monitor-row">
+        <div class="st-card ctx-card">
+          <span class="card-title">Context fill</span>
+          <div class="ctx-gauge">
+            <svg class="st-gauge" viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="st-gauge__track" cx="60" cy="60" r="50" fill="none" stroke-width="10" stroke-linecap="round"
+                      stroke-dasharray="235.6 314.2" transform="rotate(135 60 60)"/>
+              <circle class="st-gauge__fill ctx-seg ctx-seg--cached" id="ctx-seg-cached" cx="60" cy="60" r="50" fill="none" stroke-width="10"
+                      stroke-dasharray="0 314.2" transform="rotate(135 60 60)"/>
+              <circle class="st-gauge__fill ctx-seg ctx-seg--read" id="ctx-seg-read" cx="60" cy="60" r="50" fill="none" stroke-width="10"
+                      stroke-dasharray="0 314.2" transform="rotate(135 60 60)"/>
+              <circle class="st-gauge__fill ctx-seg ctx-seg--answer" id="ctx-seg-answer" cx="60" cy="60" r="50" fill="none" stroke-width="10"
+                      stroke-dasharray="0 314.2" transform="rotate(135 60 60)"/>
+            </svg>
+            <div class="ctx-gauge__label"><span class="ctx-gauge__pct" id="ctx-pct">0%</span><span class="muted" id="ctx-sub">&ndash;</span></div>
+          </div>
+          <!-- #4636: what fills the context window, in words as well as colour; the row of what the server does now is bold -->
+          <ul class="ctx-legend">
+            <li id="ctx-row-cached" title="Prompt tokens the engine already had in its cache, so they were not read again."><span class="ctx-key ctx-key--cached"></span><span>Cached</span><span class="muted" id="ctx-leg-cached">&ndash;</span></li>
+            <li id="ctx-row-read" title="Prompt tokens being read now."><span class="ctx-key ctx-key--read"></span><span>Reading</span><span class="muted" id="ctx-leg-read">&ndash;</span></li>
+            <li id="ctx-row-answer" title="Tokens of the answer written so far."><span class="ctx-key ctx-key--answer"></span><span>Answer</span><span class="muted" id="ctx-leg-answer">&ndash;</span></li>
+            <li id="ctx-row-free" title="Room left in this model&rsquo;s context window."><span class="ctx-key ctx-key--free"></span><span>Free</span><span class="muted" id="ctx-leg-free">&ndash;</span></li>
+          </ul>
+          <p class="small muted ctx-note" id="ctx-note" hidden>Waiting in the queue</p>
+          <div class="bar-row"><span>Experts in VRAM</span><span class="muted" id="slots-text">&ndash;</span></div>
+          <div class="st-progress"><div class="st-progress__bar" id="slots-bar" style="width:0%"></div></div>
+          <div class="bar-row"><span>System RAM</span><span class="muted" id="ram-text">&ndash;</span></div>
+          <div class="st-progress" id="ram-progress"><div class="st-progress__bar" id="ram-bar" style="width:0%"></div></div>
+          <div class="bar-row"><span>GPU temperature</span><span class="muted" id="temp-text">&ndash;</span></div>
+          <div class="st-progress" data-tone="warn"><div class="st-progress__bar" id="temp-bar" style="width:0%"></div></div>
+        </div>
+        <div class="st-card req-card">
+          <div class="req-head"><span class="card-title">Recent requests</span>
+            <button class="st-btn st-btn--secondary" id="req-all" hidden>Show all</button></div>
+          <div class="table-wrap" id="req-wrap">
+            <table class="st-table">
+              <thead><tr><th>Time</th><th>Status</th><th class="num">Prompt</th><th class="num">Reused</th><th class="num">Output</th>
+                <th class="num" title="New prompt tokens per second, excluding reused cache tokens (engine prompt time)">Prefill t/s</th><th class="num">Decode t/s</th><th class="num" id="req-hit" title="While writing the answer: the share of the experts looked up that were already in VRAM. Experts the GPU read over PCIe (--pcie-frac) are not counted in it; their share of all routed experts is shown after it (+N% PCIe)">VRAM hit rate</th><th class="num">Duration</th></tr></thead>
+              <tbody id="req-body"><tr><td colspan="9" class="muted">No requests yet</td></tr></tbody>
+            </table>
+          </div>
+          <p class="muted req-totals" id="req-totals"></p>
+        </div>
+      </div>
+
+      <div class="st-card cc-card" id="cc-card">
+        <div class="req-head"><span class="card-title">Conversation cache</span><span class="muted small" id="cc-sum"></span></div>
+        <div class="cc-bars" id="cc-bars" hidden>
+          <div><div class="bar-row"><span>Parked conversations</span><span class="muted" id="cc-slots-text">&ndash;</span></div>
+            <div class="st-progress"><div class="st-progress__bar" id="cc-slots-bar" style="width:0%"></div></div></div>
+          <div><div class="bar-row"><span>Their memory (RAM)</span><span class="muted" id="cc-mem-text">&ndash;</span></div>
+            <div class="st-progress"><div class="st-progress__bar" id="cc-mem-bar" style="width:0%"></div></div></div>
+        </div>
+        <dl class="facts" id="cc-facts"></dl>
+        <p class="muted small cc-note" id="cc-note"></p>
+      </div>
+
+      <div class="st-card mcp-card" id="mcp-card" hidden>
+        <div class="req-head"><span class="card-title">MCP servers</span><span class="muted small" id="mcp-sum"></span></div>
+        <div class="mcp-list" id="mcp-list"></div>
+        <p class="muted small mcp-note">Their tools run on this PC with your rights, when the model decides to call them
+          (in this page's chat only; switch it off in Sampling).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ Experts (#5723; English only, like Monitor) ============================ -->
+  <section class="view view--experts" id="view-experts" role="tabpanel" aria-labelledby="tab-btn-experts" hidden>
+    <div class="experts">
+      <div class="st-card experts-card">
+        <span class="card-title">Experts</span>
+        <p class="muted small" id="experts-saved"></p>
+        <p class="small" id="experts-error"></p>
+        <div class="experts-grid-wrap"><canvas id="experts-grid" hidden></canvas></div>
+        <p class="muted small">Darker means the model used that expert more.</p>
+        <p class="small experts-tip" id="experts-tip" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ About ============================ -->
+  <section class="view view--about" id="view-about" role="tabpanel" aria-labelledby="tab-btn-about" hidden>
+    <div class="about">
+      <div class="st-card">
+        <span class="card-title">Model and engine</span>
+        <dl class="facts" id="facts-engine"></dl>
+      </div>
+      <div class="st-card">
+        <span class="card-title">This PC</span>
+        <dl class="facts" id="facts-hw"></dl>
+      </div>
+      <div class="st-card">
+        <span class="card-title">Connect your tools</span>
+        <p class="muted">Any OpenAI- or Anthropic-compatible client works with these addresses.</p>
+        <dl class="facts" id="facts-api"></dl>
+      </div>
+      <div class="st-card">
+        <span class="card-title">Settings</span>
+        <div class="st-field">
+          <label class="st-label" for="api-key">API key <output>only if the server was started with one</output></label>
+          <input class="st-input" id="api-key" type="password" autocomplete="off" placeholder="Not needed">
+        </div>
+        <div class="st-field">
+          <label class="st-label" for="lang"><span data-i18n="settings.language">Language</span></label>
+          <select class="st-input" id="lang"></select>
+          <span class="muted small" data-i18n="settings.languageNote">Chat, its settings and the buttons above are translated. The Monitor, Images and About views are still in English.</span>
+        </div>
+        <div class="toggle-row"><span>Dark theme</span>
+          <button class="st-toggle" id="dark-toggle" role="switch" aria-checked="false" aria-label="Dark theme"></button></div>
+        <div class="st-field">
+          <label class="st-label" for="chat-layout">Chat layout</label>
+          <select class="st-input" id="chat-layout">
+            <option value="auto">Automatic</option>
+            <option value="mobile">Mobile</option>
+            <option value="desktop">Desktop</option>
+          </select>
+          <span class="muted small">Automatic adapts to screen size and touch controls. Choose a layout to override it in this browser.</span>
+        </div>
+        <p class="muted small">Chats, settings and the key are kept in this browser only.
+          <a href="https://github.com/Niko1221/Strata" target="_blank" rel="noopener noreferrer">Strata on GitHub</a></p>
+      </div>
+      <div class="st-card cfg-card" id="cfg-card" hidden>
+        <div class="req-head"><span class="card-title">Model settings</span><span class="muted small" id="cfg-file"></span></div>
+        <p class="muted small">Kept in the model's run config for every client. An empty field is the default. They
+          take effect the next time the model starts (close Strata's window and start it again).</p>
+        <form class="cfg-form" id="cfg-form"></form>
+        <div class="cfg-actions"><button class="st-btn st-btn--primary" id="cfg-save" type="button">Save</button>
+          <span class="muted small" id="cfg-msg" role="status"></span></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ============================ Chat settings drawer ============================ -->
+<aside class="st-drawer" id="drawer" data-open="false" aria-label="Chat settings" data-i18n-label="drawer.title" aria-hidden="true">
+  <div class="st-drawer__head"><span class="card-title" data-i18n="drawer.title">Chat settings</span>
+    <button class="st-btn st-btn--icon" id="drawer-close" aria-label="Close" data-i18n-label="close">
+      <svg class="st-icon"><use href="web/sprite.svg#i-chevron"/></svg></button></div>
+  <div class="st-drawer__body">
+    <div class="st-field" id="thinking-field">
+      <label class="st-label" for="s-thinking"><span data-i18n="drawer.thinking">Thinking</span> <output id="o-thinking"></output></label>
+      <div class="seg" id="s-thinking" role="radiogroup" aria-label="Thinking" data-i18n-label="drawer.thinking">
+        <button type="button" role="radio" data-v="none" data-i18n="drawer.off">Off</button><button type="button" role="radio" data-v="low" data-i18n="drawer.low">Low</button>
+        <button type="button" role="radio" data-v="medium" data-i18n="drawer.medium">Medium</button><button type="button" role="radio" data-v="high" data-i18n="drawer.high">High</button><button type="button" role="radio" data-v="max" data-i18n="drawer.max" hidden>Max</button>
+      </div>
+    </div>
+    <div class="st-field">
+      <label class="st-label" for="s-temp"><span data-i18n="drawer.temperature">Temperature</span> <output id="o-temp"></output></label>
+      <input class="st-slider" type="range" id="s-temp" min="0" max="1.5" step="0.05">
+      <span class="muted small" data-i18n="drawer.temperatureNote">0 = always the most likely word (exact, repeatable)</span>
+    </div>
+    <div class="st-field">
+      <label class="st-label" for="s-topp">Top-p <output id="o-topp"></output></label>
+      <input class="st-slider" type="range" id="s-topp" min="0.05" max="1" step="0.05">
+    </div>
+    <div class="st-field">
+      <label class="st-label" for="s-topk">Top-k <output id="o-topk"></output></label>
+      <input class="st-slider" type="range" id="s-topk" min="1" max="64" step="1">
+    </div>
+    <div class="st-field">
+      <label class="st-label" for="s-max"><span data-i18n="drawer.maxTokens">Max tokens</span> <output data-i18n="drawer.maxTokensNote">empty = until done</output></label>
+      <input class="st-input" id="s-max" type="number" min="1" step="1" placeholder="Until done" data-i18n-placeholder="drawer.untilDone">
+    </div>
+    <div class="st-field">
+      <label class="st-label" for="s-seed"><span data-i18n="drawer.seed">Seed</span> <output data-i18n="drawer.seedNote">empty = random</output></label>
+      <input class="st-input" id="s-seed" type="number" min="1" step="1" placeholder="Random" data-i18n-placeholder="drawer.random">
+    </div>
+    <div class="toggle-row" id="show-thinking-row"><span><span data-i18n="drawer.showThinking">Show thinking</span><br><span class="muted small" data-i18n="drawer.showThinkingNote">expanded while it streams</span></span>
+      <button class="st-toggle" id="s-show" role="switch" aria-checked="true" aria-label="Show thinking" data-i18n-label="drawer.showThinking"></button></div>
+    <div class="toggle-row"><span><span data-i18n="drawer.math">Render math</span><br><span class="muted small"
+      data-i18n="drawer.mathNote">draw equations in answers as formulas (works offline)</span></span>
+      <button class="st-toggle" id="s-math" role="switch" aria-checked="false" aria-label="Render math" data-i18n-label="drawer.math"></button></div>
+    <div class="toggle-row" id="mcp-row" hidden><span><span data-i18n="drawer.mcp">Use tools from MCP servers</span><br><span class="muted small"
+      id="mcp-row-sub">the model may call them while it answers</span></span>
+      <button class="st-toggle" id="s-mcp" role="switch" aria-checked="true" aria-label="Use tools from MCP servers" data-i18n-label="drawer.mcp"></button></div>
+    <div class="toggle-row" id="esp-row" hidden><span>Experimental speed projection<br><span class="muted small">the
+      engine's control vector; off = the stock model. Switching reads the chat again once</span></span>
+      <button class="st-toggle" id="s-esp" role="switch" aria-checked="true" aria-label="Experimental speed projection"></button></div>
+    <div class="toggle-row"><span><span data-i18n="drawer.share">Use for other apps too</span><br><span class="muted small" data-i18n="drawer.shareNote">omp and other API clients get
+      these settings for anything they do not set themselves</span></span>
+      <button class="st-toggle" id="s-share" role="switch" aria-checked="false" aria-label="Use for other apps too" data-i18n-label="drawer.share"></button></div>
+
+    <div class="drawer-actions">
+      <button class="st-btn st-btn--secondary" id="s-reset" type="button" data-i18n="drawer.reset">Reset</button>
+      <button class="st-btn st-btn--primary" id="s-apply" type="button" data-i18n="drawer.apply">Apply</button>
+    </div>
+  </div>
+</aside>
+<div class="scrim" id="scrim" hidden></div>
+<dialog id="upload-info-dialog" class="upload-info-dialog" aria-labelledby="upload-info-title">
+  <h2 id="upload-info-title" tabindex="-1" autofocus>Uploaded image details</h2>
+  <p id="upload-info-status"></p>
+  <pre id="upload-info-data"></pre>
+  <p class="muted small">These details describe the file received from your browser, before image processing. Matching SHA-256 values mean matching file bytes, even if the filename changes. The hash here differs from the normalized reference hash recorded in edit recipes.</p>
+  <form method="dialog"><button type="button" id="upload-info-copy" class="st-btn st-btn--secondary">Copy details</button> <button class="st-btn st-btn--secondary">Close</button></form>
+</dialog>
+<div class="st-toasts" id="toasts" aria-live="polite"></div>
+<script src="web/image-tools.js"></script>
+<dialog id="threads-dialog" aria-labelledby="threads-title">
+  <div class="thread-actions"><h2 id="threads-title">Saved chats</h2><button class="st-btn" id="threads-close" autofocus>Close</button></div>
+  <p class="muted small">Saved in this browser on this Strata address. Export important chats for a separate copy. Uploaded files and edit references need reattaching.</p>
+  <div class="thread-actions"><input class="st-input" id="threads-search" type="search" placeholder="Search titles" aria-label="Search chat titles"><button class="st-btn" id="threads-new">New chat</button></div>
+  <p id="threads-status" role="status"></p>
+  <div id="threads-list"></div>
+  <form id="threads-editor" hidden>
+    <label id="threads-editor-label" for="threads-name">Chat name</label>
+    <input class="st-input" id="threads-name" maxlength="120">
+    <p id="threads-confirm-text"></p>
+    <div class="thread-actions"><button class="st-btn" type="submit" id="threads-confirm">Save</button><button class="st-btn" type="button" id="threads-cancel">Cancel</button></div>
+  </form>
+</dialog>
+<script src="web/chat-threads.js"></script>
+<dialog id="private-discard-dialog" aria-labelledby="private-discard-title">
+  <h2 id="private-discard-title">Leave private chat?</h2>
+  <p>This discards this tab's private messages, draft and generated images. Export or download anything you want to keep first. Earlier saved copies remain in Chats.</p>
+  <form method="dialog"><button class="st-btn" value="cancel" autofocus>Keep private chat</button><button class="st-btn" value="discard">Discard private chat</button></form>
+</dialog>
+<script src="web/chat-images.js"></script>
+<script src="web/i18n.js"></script>
+<script src="web/preview.js"></script>
+<script src="web/math.js"></script>
+<script src="web/math-adapter.js"></script>
+<script src="web/ime.js"></script>
+<script src="web/experts.js"></script>
+<script src="web/app.js"></script>
+<script src="web/image-references.js"></script>
+<script src="web/image-edit-controls.js"></script>
+</body>
+</html>

@@ -12,7 +12,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "terminal"))
 from serve.model_registry import from_config
 
 PROFILE_KEYS = {"exe", "args", "cwd", "tokenizer", "vision", "sampling", "log", "env", "gpu", "backend",

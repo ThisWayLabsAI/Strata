@@ -1,7 +1,7 @@
 // node --test tools/test_image_metadata.js (no browser, dependencies or GPU)
 const test = require("node:test");
 const assert = require("node:assert/strict");
-require("../serve/web/image-tools.js");
+require("../terminal/serve/web/image-tools.js");
 const api = globalThis.StrataImage;
 const png = api.fromBase64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==");
 const metadata = {schema: api.SCHEMA, prompt: "A cat 🐈, café, 猫", seed: 0, size: "1024x1024", model: "qwen-image-2.1-turbo",

@@ -21,7 +21,7 @@ def main():
     for asset in ("index.html", "app.js", "app.css", "chat-images.js", "image-tools.js", "image-edit-controls.js", "image-references.js"):
         with client.open("/" if asset == "index.html" else "/web/" + asset) as response:
             actual = response.read()
-        expected = (ROOT / "serve/web" / asset).read_bytes()
+        expected = (ROOT / "terminal/serve/web" / asset).read_bytes()
         assert actual == expected, f"Served asset does not match tested source: {asset}"
         report["assets"][asset] = hashlib.sha256(actual).hexdigest()
     request = urllib.request.Request("http://127.0.0.1:8080/v1/chat/completions",

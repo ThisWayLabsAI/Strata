@@ -81,7 +81,7 @@ def main():
             proc = None
             try:
                 with (folder / f"pair-{pair}-{name}.log").open("w", encoding="utf-8") as log:
-                    proc = subprocess.Popen([sys.executable, "-u", str(ROOT/"serve/server.py"), "--engine", "strata",
+                    proc = subprocess.Popen([sys.executable, "-u", str(ROOT/"terminal/serve/server.py"), "--engine", "strata",
                                              "--config", str(private), "--port", "8081"], cwd=ROOT, env=env,
                                             stdout=log, stderr=subprocess.STDOUT,
                                             creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
