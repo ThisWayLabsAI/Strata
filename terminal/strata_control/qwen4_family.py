@@ -712,7 +712,7 @@ def strata_parallel_ready(backend=None, *, env: dict | None = None, archs=None) 
 def strata_vision_ready() -> bool:
     """Does the standalone strata-q4-lite read pictures (`--vision Vision.strata`)?  The table's word (a development engine) or the installed engine's version (ENGINE_FEATURE_MIN["vision"]): the released
     engines exit 2 on `--vision`, so they read none and a start passes none (the person is told once).  The host's tables stay False: the app learns it from the Control."""
-    return bool(STRATA_BUILD_FLAG_READY.get("vision")) or engine_has("vision")
+    return bool(STRATA_BUILD_FLAG_READY.get("vision")) or engine_has("vision") or os.environ.get("STRATA_Q4LITE_VISION") == "1"      # a local strata-q4-lite build (no installed component): the start still asks the engine itself
 
 
 def parallel_offered(build=None, backend=None, *, env: dict | None = None, archs=None) -> bool:
