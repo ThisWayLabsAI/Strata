@@ -5099,6 +5099,11 @@ class Service:
         or an in-process Hy4-Flash / Inkling-2-Mini / Ling-3.2-Air / Qwen4 (strata-q4-lite) engine that reported `images=1`."""
         if self.vision is not None:
             return True
+        if getattr(self, "q4s", False) and "images" not in (getattr(self.engine, "info", None) or {}):
+            # not loaded yet (lazy load, idle unload before the first start): the start's own arguments say it, so a page opened now offers pictures;
+            # `--vision` is only passed once the engine said vision=1 to --features (qwen4_kind), and its INFO images= decides after it loads
+            spawn = getattr(self.engine, "spawn", None)
+            return bool(spawn and "--vision" in spawn[1])
         return bool((self.hy4 or self.inkling or getattr(self, "ling32", False) or getattr(self, "q4s", False)) and (getattr(self.engine, "info", None) or {}).get("images") == 1)
 
     def inkling_default_budget(self, effort) -> int:
