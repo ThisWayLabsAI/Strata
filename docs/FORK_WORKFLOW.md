@@ -1,15 +1,20 @@
 # Thiswaylabs fork and upstream updates
 
-This is the repository's authoritative maintenance workflow. The machine guide at `C:\AI\Strata-controls\Strata Fork Workflow.md` contains local launcher details; use this document for branch, publication and upstream-update policy. Current deployed revisions and verification evidence belong in [the handoff](THISWAYLABS_HANDOFF.md).## Current layout (2026-12-15)
+This is the repository's authoritative maintenance workflow. The machine guide at `C:\AI\Strata-controls\Strata Fork Workflow.md` contains local launcher details; use this document for branch, publication and upstream-update policy. Current deployed revisions and verification evidence belong in [the handoff](THISWAYLABS_HANDOFF.md).
+
+## Current layout (2026-12-15)
 
 - Fork `thiswaylabs` is the deployed release. Since 2026-12-15 it is upstream Strata 0.2.31 with the fork customizations
   (update/upstream-0.2.31-20261214) plus local Qwen4 fixes (branch `deploy/qwen4-20261215`).
 - Live runs from `C:\AI\Strata-0.2.31`: a worktree of `C:\AI\Strata-dev` on `deploy/qwen4-20261215` (the same commit as
   `thiswaylabs` when deployed). It has its own `.venv`, engines in `runtime\` and run configs `strata-*.json`. None of these
   are in Git; the configs hold the API key.
-- `C:\AI\Strata` is the previous release (0.2.0-beta, `c4152d27`), kept only for rollback (tag `pre-0.2.31-20261215-110659`,
+- `C:\AI\Strata` is the previous release (0.2.0-beta, `c4152d27`), kept only for rollback until about 2026-12-22. It is
+  on branch `rollback/live-0.2.0-20261215` (tag `pre-0.2.31-20261215-110659`,
   backup `C:\AI\Strata-data\backups\pre-0.2.31-20261215-110659`, script `C:\AI\Strata-data\build\deploy-0.2.31\9-rollback.ps1`).
-- The main `C:\AI\Strata-dev` checkout and the Start Strata Dev launchers still use the old 0.2.0 layout.
+- The main `C:\AI\Strata-dev` checkout is on `thiswaylabs` and has the 0.2.31 layout.
+- The three `Start Strata Dev` launchers in `C:\AI\Strata-controls` are retired. They started `serve\server.py`, which is not
+  at that path in the 0.2.31 layout. On 2026-12-15 they were renamed to end in `.old-layout`. They have no replacement yet.
 - Engines in `runtime\engine`: `strata.exe` (CUDA 13.3, sm_86, built from engine/ by
   `C:\AI\Strata-data\backups\upstream-20261214\build-candidate.cmd`) and `strata-q4-lite.exe` 0.1.80 (Qwen4 `.strata` packs, built
   from engine/src/q4lite by `C:\AI\Strata-data\build\build-q4lite.cmd`). Rebuild both when an update changes engine/.
@@ -35,7 +40,8 @@ This is the repository's authoritative maintenance workflow. The machine guide a
 - `upstream` is `https://github.com/Niko1221/Strata.git`.
 - `origin` is `https://github.com/ThisWayLabsAI/Strata.git`.
 - `main` is a clean upstream mirror; custom changes belong on branches from `thiswaylabs`.
-- `thiswaylabs` is tested stable source. Development is `C:\AI\Strata-dev`; live is `C:\AI\Strata`.
+- `thiswaylabs` is tested stable source. Development is `C:\AI\Strata-dev`; live is `C:\AI\Strata-0.2.31`.
+  (Historical: live was `C:\AI\Strata` until 2026-12-15. That folder is now the rollback copy until about 2026-12-22.)
 - Feature/update branches are reviewed through PRs inside the fork, targeting `thiswaylabs`. Historical local fast-forwards were published after the authentication block was resolved. Preserve that shared history with merges and normal fast-forward pushes.
 
 Before publishing, inspect the commits and file versions being sent. Exclude keys, ignored machine configs, weights, packs, engines, outputs and local logs/backups. Verify authentication and push permission. After pushing, compare `git ls-remote origin refs/heads/thiswaylabs` with the intended stable commit; `git rev-list --left-right --count origin/thiswaylabs...thiswaylabs` should show `0 0`. Old local feature tips need no separate push when their commits are reachable from remote stable. An unmerged feature branch needs its own publication.
@@ -58,6 +64,10 @@ GitHub authentication is working as of 2026-10-17. Record actual failures if it 
 5. Review the candidate PR and merge into stable only after required checks pass. A clean merge or successful CPU tests alone do not authorize describing the candidate as native-validated/deployed.
 
 ## Mirror, deploy and roll back
+
+> **Historical where it describes updating live in place.** This section was written when live was `C:\AI\Strata`, which is now
+> the rollback copy until about 2026-12-22. Each release now gets its own folder: follow "Next upstream update" above to deploy.
+> The safety checks below still apply.
 
 The clean `main` mirror may be fast-forwarded to a verified upstream revision and pushed with a normal push. This does not merge upstream into `thiswaylabs` or deploy it. If `main` has custom commits or the remote has diverged, investigate rather than rewriting it.
 
