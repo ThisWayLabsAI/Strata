@@ -692,7 +692,9 @@ def _make_room(svc, gen: ImageGen, policy: str, need: int):
             return None
     if policy == "unload":
         saved = None
-        if hasattr(eng, "session_file") and not getattr(eng, "batch", 0):
+        if getattr(eng, "q4s_engine", False) is True:
+            gen._say("image job: unloading the model (the Qwen4 strata-q4-lite engine keeps no session file; the next message reads the conversation again)")
+        elif hasattr(eng, "session_file") and not getattr(eng, "batch", 0):
             path = str(gen.dir / f"llm-session-{secrets.token_hex(6)}.bin")
             try:
                 r = eng.session_file("save", path)

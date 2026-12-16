@@ -2,6 +2,19 @@
 
 Updated 2026-11-10. Continue in `C:\AI\Strata-dev`; do not infer runtime state from these notes without checking Git and `/health`.
 
+## Upstream 0.2.31 with Qwen4 deployed, 2026-12-15
+
+Live runs `deploy/qwen4-20261215` (= `thiswaylabs`) from `C:\AI\Strata-0.2.31`. Autostart default: Qwen4-35B-A3B Balanced-v3
+abliterated (strata-q4-lite 0.1.80, PLE Q8, MTP auto, 256K context, pictures, image generation, web MCP). Also installed: official
+Qwen4 Balanced-v3 and Qwen3.8 Original/SC117/IQ3_XXS on Codex's 0.2.31 `strata.exe`. Local commits on top of
+update/upstream-0.2.31-20261214: Qwen4 pictures for a local engine build (`STRATA_Q4LITE_VISION=1`), `/health` reporting
+pictures before the first load, and image jobs no longer sending a session save to strata-q4-lite (it has none; it is unloaded
+cleanly and the next message reads the conversation again). Chat settings start empty, so each model uses its model-card
+sampling. API key rotated on 2026-12-15. Verified on port 8081 and live: chat, pictures, image generation, web fetch, and
+Original to SC117 switching. Open items: in-chat switching between Qwen4 and Qwen3.8 (`model_registry.py` accepts only
+`--pack`/`--native` profiles); DuckDuckGo search is bot-blocked, though fetch works; the dev checkout and dev launchers are on
+the old layout. See FORK_WORKFLOW.md "Current layout".
+
 ## Upstream candidate prepared, 2026-11-10
 
 [Draft PR #11](https://github.com/ThisWayLabsAI/Strata/pull/11) integrates pinned upstream `dbb2d168` on

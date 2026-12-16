@@ -1,6 +1,34 @@
 # Thiswaylabs fork and upstream updates
 
-This is the repository's authoritative maintenance workflow. The machine guide at `C:\AI\Strata-controls\Strata Fork Workflow.md` contains local launcher details; use this document for branch, publication and upstream-update policy. Current deployed revisions and verification evidence belong in [the handoff](THISWAYLABS_HANDOFF.md).
+This is the repository's authoritative maintenance workflow. The machine guide at `C:\AI\Strata-controls\Strata Fork Workflow.md` contains local launcher details; use this document for branch, publication and upstream-update policy. Current deployed revisions and verification evidence belong in [the handoff](THISWAYLABS_HANDOFF.md).## Current layout (2026-12-15)
+
+- Fork `thiswaylabs` is the deployed release. Since 2026-12-15 it is upstream Strata 0.2.31 with the fork customizations
+  (update/upstream-0.2.31-20261214) plus local Qwen4 fixes (branch `deploy/qwen4-20261215`).
+- Live runs from `C:\AI\Strata-0.2.31`: a worktree of `C:\AI\Strata-dev` on `deploy/qwen4-20261215` (the same commit as
+  `thiswaylabs` when deployed). It has its own `.venv`, engines in `runtime\` and run configs `strata-*.json`. None of these
+  are in Git; the configs hold the API key.
+- `C:\AI\Strata` is the previous release (0.2.0-beta, `c4152d27`), kept only for rollback (tag `pre-0.2.31-20261215-110659`,
+  backup `C:\AI\Strata-data\backups\pre-0.2.31-20261215-110659`, script `C:\AI\Strata-data\build\deploy-0.2.31\9-rollback.ps1`).
+- The main `C:\AI\Strata-dev` checkout and the Start Strata Dev launchers still use the old 0.2.0 layout.
+- Engines in `runtime\engine`: `strata.exe` (CUDA 13.3, sm_86, built from engine/ by
+  `C:\AI\Strata-data\backups\upstream-20261214\build-candidate.cmd`) and `strata-q4-lite.exe` 0.1.80 (Qwen4 `.strata` packs, built
+  from engine/src/q4lite by `C:\AI\Strata-data\build\build-q4lite.cmd`). Rebuild both when an update changes engine/.
+- The controls set `STRATA_Q4LITE_VISION=1` so the locally built Qwen4 engine reads pictures.
+- Models: Qwen4 Balanced-v3 abliterated (autostart default) and official Qwen4 Balanced-v3, and Qwen3.8 Original/SC117/IQ3_XXS.
+  In-chat switching works within Qwen3.8; switching between the families uses the `Switch to ... .cmd` files.
+
+## Next upstream update (current procedure)
+
+1. In `C:\AI\Strata-dev`: `git fetch upstream`, fast-forward `main` to `upstream/main`, push `main` to `origin` (never force).
+2. Create `update/upstream-<version>-<date>` from `origin/thiswaylabs`, merge `upstream/main`, resolve, test, push, and open a
+   draft PR into `thiswaylabs` inside the fork.
+3. `git worktree add C:\AI\Strata-<version> <branch>`. Create its `.venv` from `terminal\requirements.txt`, build both engines
+   into `runtime\`, and copy and adapt the run configs from the live folder.
+4. Test on port 8081 with live stopped: Qwen4 and Qwen3.8 chat, pictures, image generation, web tools, Original/SC117 switching.
+5. Deploy: back up the controls and configs, point the `C:\AI\Strata-controls` scripts at the new folder, and restart the
+   `Strata - Qwen` task. Then fast-forward `thiswaylabs` so it equals what runs. Keep the previous folder for rollback.
+
+
 
 ## Branches and publication
 
