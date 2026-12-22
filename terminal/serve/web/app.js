@@ -17,6 +17,14 @@ const store = {
   set(k, v) { try { localStorage.setItem("strata." + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
 };
 
+// #10010: the "Experts in VRAM" bar is the share of the model's experts held in VRAM (expert_slots / experts), as `strata monitor`
+// draws it; only an engine that does not report its expert count falls back to the cache's share of the card's memory.
+function expertsInVramPct(eng, hw) {
+  if (eng.expert_slots > 0 && eng.experts > 0) return Math.min(100, (100 * eng.expert_slots) / eng.experts);
+  const cacheBytes = (eng.expert_cache_mib || 0) * 1048576;
+  return hw.gpu_mem_total ? Math.min(100, (100 * cacheBytes) / hw.gpu_mem_total) : 0;
+}
+
 // ------------------------------------------------------------------ toasts
 function toast(kind, title, text = "", ms = 3500, action = null) {
   const names = {info: "info", success: "check", warn: "warning", error: "error"};
@@ -589,7 +597,7 @@ function renderContext(live, eng, last, on) {
   }
   $("ctx-pct").textContent = c.pct == null ? "–" : `${c.pct}%`;
   $("ctx-pct").dataset.tone = c.tone;
-  $("ctx-sub").textContent = c.ctx ? `${kfmt(c.used)} / ${ctxfmt(c.ctx)}` : "–";
+  $("ctx-sub").textContent = c.ctx ? `${kfmt(c.used)} / ${kfmt(c.ctx)}` : "–";
   for (const k of ["cached", "read", "answer", "free"]) {
     $(`ctx-leg-${k}`).textContent = c.ctx || k !== "free" ? kfmt(c[k]) : "–";
     $(`ctx-row-${k}`).classList.toggle("is-now", c.now === k);
@@ -757,7 +765,7 @@ function renderMonitor(live, hw, st, eng, h, last, requests, totals, kept) {
   renderContext(live, eng, last, on);
   const cacheBytes = (eng.expert_cache_mib || 0) * 1048576;
   $("slots-text").textContent = eng.expert_slots ? `${fmt(eng.expert_slots)} · ${gb(cacheBytes)} GB` : "–";
-  $("slots-bar").style.width = hw.gpu_mem_total ? `${Math.min(100, (100 * cacheBytes) / hw.gpu_mem_total)}%` : "0%";
+  $("slots-bar").style.width = `${expertsInVramPct(eng, hw)}%`;
   $("ram-text").textContent = hw.ram_total ? `${gb(hw.ram_used)} / ${gb(hw.ram_total, 0)} GB` : "–";
   const ramPct = hw.ram_total ? (100 * hw.ram_used) / hw.ram_total : 0;
   $("ram-bar").style.width = `${ramPct}%`;
@@ -1718,6 +1726,19 @@ $("chat").addEventListener("toggle", (e) => {
   if (d.open && body.dataset.pending) { body.textContent = messages[+d.closest(".st-msg").dataset.i].reasoning; delete body.dataset.pending; }
 }, true);
 
+// Qwen4 puts completed reasoning inside the assistant turn. Omitting it makes the next
+// prompt diverge from the single resident cache. Replay only completed, unchanged,
+// tool-free replies from this in-memory session to the same model and effort.
+const qwen4CacheReplies = new WeakMap();
+function qwen4CacheKey(family, model, effort) {
+  return family === "qwen4" && model && ["low", "high", "xhigh"].includes(effort) ? JSON.stringify([model, effort]) : "";
+}
+function canReplayQwen4Reply(m) {
+  const prev = qwen4CacheReplies.get(m);
+  const key = qwen4CacheKey(health && health.family, health && health.model, thinkingForFamily(settings.thinking));
+  return !!prev && !!key && prev.key === key && prev.text === m.text && prev.reasoning === m.reasoning &&
+         !m.stopped && !m.interrupted && !m.error && !m.fromThinking && !(m.tools || []).length;
+}
 function apiMessages() {
   const out = [];
   for (const m of messages) {
@@ -1741,7 +1762,7 @@ function assistantMessages(m) {
   // The server leaves such a turn out of the prompt itself (serve/frontend.py, #843); reasoning_content rides along.
   if (!ran.length) {
     const msg = {role: "assistant", content: m.text || ""};
-    if (!m.text && m.reasoning) msg.reasoning_content = m.reasoning;
+    if (m.reasoning && (!m.text || canReplayQwen4Reply(m))) msg.reasoning_content = m.reasoning;
     return [msg];
   }
   const out = [];
@@ -1830,6 +1851,8 @@ async function send() {
   if (imageRequest) body.strata_image_request = imageRequest;
   saveChat();
 
+  const cacheKey = qwen4CacheKey(health.family, body.model, body.reasoning_effort);
+  let finishReason = null, streamDone = false;
   let firstAt = null, thinkStart = null, usage = null, frame = 0;
   const paint = () => { frame = 0; updateAssistant(el, m, true); scrollDown(); };
   try {
@@ -1871,7 +1894,7 @@ async function send() {
         buf = buf.slice(nl + 1);
         if (!line.startsWith("data:")) continue;              // ": keep-alive" comments while a long prompt is read
         const data = line.slice(5).trim();
-        if (data === "[DONE]") continue;
+        if (data === "[DONE]") { streamDone = true; continue; }
         let j;
         try { j = JSON.parse(data); } catch (e) { continue; }
         if (j.model) m.model = j.model;
@@ -1882,7 +1905,9 @@ async function send() {
           if (thinkStart && m.thinkSecs == null) m.thinkSecs = (performance.now() - thinkStart) / 1000;
           await StrataChatImages.onEvent(m, j.strata_image);
         }
-        const d = (j.choices && j.choices[0] && j.choices[0].delta) || {};
+        const choice = j.choices && j.choices[0];
+        if (choice && choice.finish_reason) finishReason = choice.finish_reason;
+        const d = (choice && choice.delta) || {};
         const lastTool = m.tools && m.tools.length ? m.tools[m.tools.length - 1] : null;   // a new round after a tool
         if (d.reasoning_content) {
           if (!firstAt) firstAt = performance.now();
@@ -1902,6 +1927,10 @@ async function send() {
   } catch (e) {
     if (e.name === "AbortError") m.stopped = true;
     else { m.error = e.message || String(e); toast("error", tr("toast.requestFailed", "The request failed"), m.error, 6000); }
+  }
+  if (cacheKey && streamDone && finishReason === "stop" && !m.stopped &&
+      !m.error && m.text && m.reasoning && !(m.tools || []).length) {
+    qwen4CacheReplies.set(m, {key: cacheKey, text: m.text, reasoning: m.reasoning});
   }
   if (thinkStart && m.thinkSecs == null) m.thinkSecs = (performance.now() - thinkStart) / 1000;
   const n = usage ? usage.completion_tokens : null;

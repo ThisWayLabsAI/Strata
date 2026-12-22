@@ -2,6 +2,20 @@
 
 Updated 2026-11-10. Continue in `C:\AI\Strata-dev`; do not infer runtime state from these notes without checking Git and `/health`.
 
+## Upstream 0.2.37 candidate, 2026-12-21
+
+Branch `sync/upstream-0.2.37` merges upstream `v0.2.37` (`7c98495a3`) into `c5d9c7571`. Whether it is deployed is recorded by the
+deploy report in `C:\AI\Strata-data\build\deploy-0.2.37\report.json`; check it and `/health`, not this entry.
+
+- Conflicts resolved in `images.py`, `lifeline.py`, `server.py`, `openai_api.py`, `web/app.js` and one app test. Fork behavior kept:
+  model registry, chat images, uploads-only vision, private chat. Upstream's new code is kept beside it.
+- Qwen4 moves from `strata-q4-lite` to the main `strata` engine. Engines are upstream's packages, not local builds: Qwen4 uses
+  `strata-q4-lite-0.1.89` cuda13 (it holds `strata.exe`), Qwen3.8 uses `strata-engine-0.1.84` cuda13.
+- Do not run upstream's `strata models move-to-main` here: it names its output by tier, so the official and the abliterated Balanced
+  would share one folder. The deploy script converts each into its own folder under `Strata-data\packs\qwen4-main`.
+- Linux server suite: 3508 passed, 10 failed. Four of the ten also fail or time out on plain upstream on that machine; four web-text
+  tests and the picture-flag test already failed on 0.2.31 (the last is fixed); the Qwen4 replay test was adapted to this fork's page.
+
 ## Upstream 0.2.31 with Qwen4 deployed, 2026-12-15
 
 Live runs `deploy/qwen4-20261215` (= `thiswaylabs`) from `C:\AI\Strata-0.2.31`. Autostart default: Qwen4-35B-A3B Balanced-v3

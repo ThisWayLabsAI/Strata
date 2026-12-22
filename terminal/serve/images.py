@@ -704,9 +704,15 @@ def _make_room(svc, gen: ImageGen, policy: str, need: int):
                 gen._say(f"image job: the conversation could not be saved ({e}); unloading the model")
                 with contextlib.suppress(OSError):
                     os.unlink(path)
-        eng.unload()
-        if svc.vision is not None and hasattr(svc.vision, "unload"):
-            svc.vision.unload()
+        try:
+            eng.unload()
+            if svc.vision is not None and hasattr(svc.vision, "unload"):
+                svc.vision.unload()
+        except Exception:                       # noqa: BLE001 - the save was for an unload that did not happen:
+            if saved:                           # it would be orphaned (never restored, never pruned), so remove
+                with contextlib.suppress(OSError):   # it and let the error stand
+                    os.unlink(saved)
+            raise
         return saved or "unloaded"
     return None
 

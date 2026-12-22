@@ -116,7 +116,8 @@ def start_of(p):
     if os.path.exists("/proc/self/stat"):          # Linux, and that PID has no /proc entry any more
         return None
     try:
-        out = subprocess.run(["ps", "-o", "lstart=,stat=", "-p", str(p)], capture_output=True, stdin=subprocess.DEVNULL, text=True, timeout=5).stdout.strip()
+        out = subprocess.run(["ps", "-o", "lstart=,stat=", "-p", str(p)], capture_output=True, stdin=subprocess.DEVNULL, text=True,
+                             errors="replace", timeout=5).stdout.strip()
     except Exception:
         return None
     parts = out.rsplit(None, 1)
@@ -173,8 +174,10 @@ def _start_token(pid: int) -> str:
                 return ""
     try:
         out = subprocess.run(["ps", "-o", "lstart=,stat=", "-p", str(pid)], capture_output=True, stdin=subprocess.DEVNULL, text=True,
-                             timeout=5).stdout.strip()
-    except (OSError, subprocess.SubprocessError):
+                             errors="replace", timeout=5).stdout.strip()
+    except (OSError, ValueError, subprocess.SubprocessError):
+        # ValueError: text=True decodes strictly, and a locale that prints high bytes would raise
+        # UnicodeDecodeError out of communicate() - a startup stopper, not a "process is gone".
         return ""
     # ps stat is mutable (R -> S, etc.); only the start time identifies the child.
     parts = out.rsplit(None, 1)
