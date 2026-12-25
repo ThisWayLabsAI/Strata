@@ -62,6 +62,12 @@ console.log(JSON.stringify({headers: headers(true), saved: data.get("strata.apik
                           stored={"strata.apikey": '"saved-key"'})
         self.assertEqual(got, {"value": "saved-key", "headers": {"Authorization": "Bearer saved-key"}})
 
+    def test_pasted_bearer_prefix_quotes_and_newlines_are_normalized(self):
+        for raw in ("Bearer sk-strata-123\n", '  "sk-strata-123"\r\n', "bearer   'sk-strata-123'"):
+            with self.subTest(raw=raw):
+                got = self.run_js(f"edit({json.dumps(raw)}); console.log(JSON.stringify(headers()));")
+                self.assertEqual(got, {"Authorization": "Bearer sk-strata-123"})
+
     def test_blocked_storage_still_uses_key_in_memory(self):
         got = self.run_js('edit("test-key", "change"); console.log(JSON.stringify(headers()));', blocked=True)
         self.assertEqual(got, {"Authorization": "Bearer test-key"})

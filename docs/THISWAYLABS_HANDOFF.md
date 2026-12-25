@@ -2,19 +2,21 @@
 
 Updated 2026-11-10. Continue in `C:\AI\Strata-dev`; do not infer runtime state from these notes without checking Git and `/health`.
 
-## Upstream 0.2.37 candidate, 2026-12-21
+## Upstream 0.2.44 candidate, 2026-12-25
 
-Branch `sync/upstream-0.2.37` merges upstream `v0.2.37` (`7c98495a3`) into `c5d9c7571`. Whether it is deployed is recorded by the
-deploy report in `C:\AI\Strata-data\build\deploy-0.2.37\report.json`; check it and `/health`, not this entry.
+Branch `sync/upstream-0.2.44` merges upstream `v0.2.44` (`464a7bde8`) on top of the 0.2.37 merge (`e4d98557a`, never deployed).
+Whether it is deployed is recorded in `C:\AI\Strata-data\build\deploy-0.2.44\report.json`; check it and `/health`, not this entry.
 
-- Conflicts resolved in `images.py`, `lifeline.py`, `server.py`, `openai_api.py`, `web/app.js` and one app test. Fork behavior kept:
-  model registry, chat images, uploads-only vision, private chat. Upstream's new code is kept beside it.
-- Qwen4 moves from `strata-q4-lite` to the main `strata` engine. Engines are upstream's packages, not local builds: Qwen4 uses
-  `strata-q4-lite-0.1.89` cuda13 (it holds `strata.exe`), Qwen3.8 uses `strata-engine-0.1.84` cuda13.
+- The browser page (`terminal/serve/web`) and its tests stay on this fork's version. Upstream's 0.2.41 redesign (`8adbe5398`: sidebar,
+  image mode in the composer, message queue, `share.js`) replaces the same page and is not included. Everything else is upstream 0.2.44.
+- Added on top: Codex's `41d6d283b` (translated chat controls, text-only picture warning) and upstream's API key paste cleanup (#10703).
+- Qwen4 runs on the main `strata` engine, not `strata-q4-lite`. Engines are upstream's 0.1.94 cuda13 packages from release v0.2.42:
+  `strata-q4-lite-0.1.94` (Qwen4; it holds `strata.exe`) and `strata-engine-0.1.94` (Qwen3.8). 0.1.93 and later have upstream's fix for
+  128K recall on RTX 30 cards (#10804).
 - Do not run upstream's `strata models move-to-main` here: it names its output by tier, so the official and the abliterated Balanced
   would share one folder. The deploy script converts each into its own folder under `Strata-data\packs\qwen4-main`.
-- Linux server suite: 3508 passed, 10 failed. Four of the ten also fail or time out on plain upstream on that machine; four web-text
-  tests and the picture-flag test already failed on 0.2.31 (the last is fixed); the Qwen4 replay test was adapted to this fork's page.
+- Known test failures on a Linux machine that also fail on plain upstream 0.2.44: `test_vision_elastic_http`, `test_stream_ownership`,
+  `test_vision_workdir`.
 
 ## Upstream 0.2.31 with Qwen4 deployed, 2026-12-15
 

@@ -76,7 +76,7 @@ class ForkUpstreamIntegration(unittest.TestCase):
         svc = service(context=4096)
         messages = [{"role": "user", "content": "hello"}]
         svc.fit_max_tokens = server.fit_max_tokens_of({"model_registry": {}})
-        with mock.patch.object(svc, "encode_prompt", return_value=[65] * 1024):
+        with mock.patch.object(svc, "_encode_prompt", return_value=([65] * 1024, False)):
             with self.assertRaisesRegex(ValueError, "exceeds the context"):
                 svc.prepare(messages, None, {}, max_new=4096)
             svc.fit_max_tokens = True

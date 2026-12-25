@@ -99,7 +99,11 @@ for (const b of document.querySelectorAll(".st-tab")) b.onclick = () => showTab(
 window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
 
 // ------------------------------------------------------------------ server access
-let apiKey = store.get("apikey", "");
+function normalizeApiKey(raw) {
+  // upstream #10703: copy-paste line breaks, surrounding quotes and a leading "Bearer " are not part of the key
+  return String(raw || "").replace(/[\r\n\t]+/g, "").trim().replace(/^bearer\s+/i, "").replace(/^["']+|["']+$/g, "").trim();
+}
+let apiKey = normalizeApiKey(store.get("apikey", ""));
 function headers(json = false) {
   const h = {};
   if (apiKey) h.Authorization = "Bearer " + apiKey;
@@ -108,7 +112,7 @@ function headers(json = false) {
 }
 $("api-key").value = apiKey;
 function saveApiKey(notify = false) {
-  apiKey = $("api-key").value.trim();                // usable even when browser storage is blocked or full
+  apiKey = normalizeApiKey($("api-key").value);                // usable even when browser storage is blocked or full
   const saved = store.set("apikey", apiKey);
   if (notify) {
     if (saved) toast("success", "API key saved", "Kept in this browser only.");
@@ -119,7 +123,7 @@ $("api-key").oninput = () => saveApiKey();
 $("api-key").onchange = () => saveApiKey(true);
 window.addEventListener("storage", event => {
   if (event.storageArea === localStorage && (event.key === "strata.apikey" || event.key === null)) {
-    apiKey = store.get("apikey", "");
+    apiKey = normalizeApiKey(store.get("apikey", ""));
     $("api-key").value = apiKey;
   }
 });
