@@ -1191,7 +1191,7 @@ function installThread(record, preserveInputs = false) {
   $("thread-title").textContent = isPrivateChat() ? "Private chat · not saved" : record.title;
   $("private-chat").checked = isPrivateChat();
   $("private-chat-status").hidden = !isPrivateChat();
-  $("threads-btn").textContent = isPrivateChat() ? "Chats · Private" : "Chats";
+  $("threads-private").hidden = !isPrivateChat();
   $("thread-storage-error").hidden = true;
   renderChatReferences(); renderAttachments(); renderChat(); autosize(); loadChatModels();
   setComposerCollapsed(true);
@@ -1796,7 +1796,7 @@ function setBusy(on) {
   document.documentElement.dataset.chatBusy = String(on);
   $("composer-expand").disabled = threadTransition || !threadsReady;
   $("send-btn").disabled = on || attachmentReads > 0 || threadTransition || !threadsReady;
-  $("composer-hint").textContent = attachmentReads ? "Reading image…" : on ? "" : "Shift+Enter: new line";
+  $("composer-hint").textContent = attachmentReads ? "Reading image…" : on ? "" : tr("composer.newline", "Shift+Enter: new line");
   renderChatReferences(); renderAttachments();
 }
 
@@ -1898,7 +1898,7 @@ async function send() {
         let j;
         try { j = JSON.parse(data); } catch (e) { continue; }
         if (j.model) m.model = j.model;
-        if (j.error) throw new Error(j.error.message || "the engine reported an error");
+        if (j.error) throw new Error(j.error.message || tr("toast.engineError", "the engine reported an error"));
         if (j.usage) usage = j.usage;
         if (j.strata_mcp) onTool(m, j.strata_mcp);
         if (j.strata_image) {
@@ -1987,7 +1987,7 @@ window.addEventListener("pagehide", () => {
 
 $("new-btn").onclick = () => changeThread();
 $("export-btn").onclick = () => {
-  if (!messages.length && !$("input").value.trim()) { toast("info", "Nothing to save yet"); return; }
+  if (!messages.length && !$("input").value.trim()) { toast("info", tr("export.nothing", "Nothing to save yet")); return; }
   const tools = (m) => (m.tools || []).filter((t) => t.result != null).map((t) =>
     `<details><summary>Tool ${t.server ? `${t.server} / ` : ""}${t.tool || t.name}${t.ok ? "" : " (error)"}</summary>\n\n` +
     `\`\`\`json\n${JSON.stringify(t.arguments || {}, null, 2)}\n\`\`\`\n\n\`\`\`\n${t.result}\n\`\`\`\n\n</details>\n\n`).join("");
@@ -2012,7 +2012,12 @@ function addFiles(files, {imageOnly = false} = {}) {
   if (mobileChat && files.length) setComposerCollapsed(false);
   for (const f of files) {
     if (imageOnly || f.type.startsWith("image/") || /\.png$/i.test(f.name)) {
-      if (f.size > 20e6) { toast("warn", "Picture too large", `${f.name} is over 20 MB.`); continue; }
+      // A PNG can still contribute a text recipe without sending pixels.
+      if (!health.images && !imageOnly && f.type !== "image/png" && !/\.png$/i.test(f.name)) {
+        picturesOff();
+        continue;
+      }
+      if (f.size > 20e6) { toast("warn", tr("file.pictureBig", "Picture too large"), tr("file.pictureBigText", "{name} is over 20 MB.", {name: f.name})); continue; }
       attachmentReads++; setBusy(!!busy);
       addChatImage(f).catch((error) => toast("error", "Could not read image", error.message))
         .finally(() => { attachmentReads--; setBusy(!!busy); });
@@ -2256,6 +2261,9 @@ async function start() {
 start();
 
 // ------------------------------------------------------------------ images (POST /v1/images/generations)
+function picturesOff() {
+  toast("warn", tr("file.picturesOff", "Pictures are off"), tr("file.picturesOffText", "This model can't read pictures. You can still attach text files."));
+}
 async function addChatImage(file) {
   const info = await StrataImage.inspectFile(file), metadata = info.recipe;
   if (!info.mime.startsWith("image/")) throw new Error("Choose a PNG, JPEG or WebP image file.");
@@ -2270,9 +2278,9 @@ async function addChatImage(file) {
         reader.readAsDataURL(info.blob);
       });
       const {blob, recipe, ...uploadInfo} = info;
-      attachments.push({kind: "image", name: file.name || "pasted image", url, uploadInfo: {...uploadInfo, recipeFound: !!recipe, seed: recipe?.seed, sizeSetting: recipe?.size}});
+      attachments.push({kind: "image", name: file.name || tr("file.pasted", "pasted image"), url, uploadInfo: {...uploadInfo, recipeFound: !!recipe, seed: recipe?.seed, sizeSetting: recipe?.size}});
     } catch (error) { toast("error", "Could not attach image", error.message); }
-  } else if (!metadata) toast("warn", "Pictures are off", "This model was set up for text only.");
+  } else if (!metadata) picturesOff();
   renderAttachments();
 }
 function showUploadInfo(name, info) {

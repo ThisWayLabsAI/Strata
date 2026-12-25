@@ -32,7 +32,10 @@ class TheFieldsAskTheGuardFirst(unittest.TestCase):
     def test_the_guard_loads_before_the_scripts_that_use_it(self):
         scripts = re.findall(r'<script src="web/([^"]+)"></script>', self.html)
         self.assertIn("ime.js", scripts)
-        self.assertLess(scripts.index("ime.js"), scripts.index("chats-ui.js"))
+        # This fork uses chat-threads.js instead of the optional upstream editor.
+        for name in scripts:
+            if name != "ime.js" and "StrataIme.watch(" in (WEB / name).read_text(encoding="utf-8"):
+                self.assertLess(scripts.index("ime.js"), scripts.index(name), name)
         self.assertLess(scripts.index("ime.js"), scripts.index("app.js"))
 
     def test_the_composer(self):

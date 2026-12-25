@@ -4,7 +4,8 @@ and when a picture is dropped or chosen that pictures are not available and text
 from __future__ import annotations
 
 import json
-import re
+import shutil
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -40,12 +41,27 @@ class PicturesOff(unittest.TestCase):
                 self.assertNotEqual(cat[key], en[key], (lang, key))
             self.assertNotIn("�", cat["composer.attach"] + cat["file.picturesOffText"], lang)
 
-    def test_the_picture_branch_still_stops_before_reading_the_file(self):
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_only_possible_recipe_files_reach_the_image_reader_without_vision(self):
         code = (WEB / "app.js").read_text("utf-8")
-        branch = re.search(r'if \(f\.type\.startsWith\("image/"\)\) \{\n\s+if \(!health\.images\) \{(.*?)\}\n', code, re.S)
-        self.assertIsNotNone(branch)
-        self.assertIn("continue;", branch.group(1))
-        self.assertNotIn("FileReader", branch.group(1))
+        handler = code.split("function addFiles(", 1)[1].split("\n}", 1)[0]
+        script = "function addFiles(" + handler + "\n}\n" + """
+const assert = require("node:assert/strict");
+const threadTransition = false, threadsReady = true, mobileChat = false, busy = false;
+const health = {images: false}, reads = [];
+let attachmentReads = 0, warnings = 0;
+function setBusy() {}
+function picturesOff() { warnings++; }
+async function addChatImage(file) { reads.push(file.name); }
+const jpg = {type: "image/jpeg", name: "test.jpg"};
+addFiles([jpg, {type: "image/png", name: "recipe.png"}]);
+assert.equal(warnings, 1);
+assert.deepEqual(reads, ["recipe.png"]);
+health.images = true;
+addFiles([jpg]);
+assert.deepEqual(reads, ["recipe.png", "test.jpg"]);
+"""
+        subprocess.run(["node", "-"], input=script, encoding="utf-8", check=True, timeout=15)
 
 
 if __name__ == "__main__":

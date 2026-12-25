@@ -33,7 +33,7 @@
       <svg class="st-icon st-icon--sm"><use href="web/sprite.svg#i-info"/></svg><span data-i18n="tab.about">About</span></button>
   </nav>
   <span class="st-header__spacer"></span>
-  <button class="st-btn st-btn--secondary" id="threads-btn" aria-haspopup="dialog">Chats</button>
+  <button class="st-btn st-btn--secondary" id="threads-btn" aria-haspopup="dialog"><span data-i18n="sidebar.title">Chats</span><span id="threads-private" hidden> · Private</span></button>
   <span class="st-pill" id="pill" data-state="idle" role="status" aria-live="polite">
     <span class="st-pill__dot"></span><span id="pill-text" data-i18n="pill.connecting">Connecting&hellip;</span></span>
   <button class="st-btn st-btn--secondary" id="unload-btn" type="button" title="Waiting for the server" disabled>&hellip;</button>
@@ -50,7 +50,7 @@
       <p id="thread-storage-error" role="alert" hidden></p>
       <div class="chat" id="chat">
         <div class="chat-empty" id="chat-empty">
-          <div class="chat-empty__title">Ask anything</div>
+          <div class="chat-empty__title" data-i18n="chat.empty">Ask anything</div>
           <div class="chat-empty__sub" id="chat-empty-sub">The model runs on this PC. Nothing leaves it.</div>
         </div>
       </div>
@@ -81,26 +81,26 @@
         <div class="mobile-composer-actions"><button type="button" class="st-btn st-btn--secondary" id="chat-options-export">Export chat</button><button type="button" class="st-btn st-btn--secondary" id="chat-options-sampling"><svg class="st-icon" aria-hidden="true"><use href="web/sprite.svg#i-settings"/></svg>Sampling and thinking</button></div>
         </div>
         <div class="attachments" id="attachments" hidden></div>
-        <textarea id="input" rows="2" placeholder="Ask anything&hellip;" aria-label="Message" autocomplete="off"></textarea>
+        <textarea id="input" data-i18n-placeholder="composer.placeholder" data-i18n-label="composer.message" rows="2" placeholder="Ask anything&hellip;" aria-label="Message" autocomplete="off"></textarea>
         <div class="st-composer__bar">
-          <button type="button" class="st-btn st-btn--icon" id="attach-btn" title="Attach a text file (or drop it here)" aria-label="Attach a file">
+          <button type="button" class="st-btn st-btn--icon" id="attach-btn" data-i18n-label="composer.attachLabel" title="Attach a text file (or drop it here)" aria-label="Attach a file">
             <svg class="st-icon"><use href="web/sprite.svg#i-attach"/></svg></button>
           <button type="button" class="st-btn st-btn--icon" id="chat-image-toggle" title="Create images in chat: off" aria-label="Create images in chat" aria-pressed="false" hidden><svg class="st-icon" aria-hidden="true"><use href="web/sprite.svg#i-image"/></svg><svg class="chat-image-toggle-check" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 6l3 3 5-6"/></svg></button>
           <button type="button" class="st-btn st-btn--secondary" id="chat-model-settings" aria-label="Model settings" aria-controls="chat-model-row" aria-expanded="false" hidden>Model</button>
           <input type="file" id="file" multiple hidden>
-          <button type="button" class="st-btn st-btn--icon" id="new-btn" title="New chat" aria-label="New chat">
+          <button type="button" class="st-btn st-btn--icon" id="new-btn" data-i18n-title="chat.new" data-i18n-label="chat.new" title="New chat" aria-label="New chat">
             <svg class="st-icon"><use href="web/sprite.svg#i-new-chat"/></svg></button>
           <button type="button" class="st-btn st-btn--icon" id="composer-options-toggle" title="Chat options" aria-label="Chat options" aria-controls="chat-options" aria-expanded="false"><svg class="st-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 7h7m4 0h5M4 17h3m4 0h9"/><circle cx="13" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
-          <button type="button" class="st-btn st-btn--icon" id="export-btn" title="Save this chat as Markdown" aria-label="Save this chat">
+          <button type="button" class="st-btn st-btn--icon" id="export-btn" data-i18n-title="composer.save" data-i18n-label="composer.saveLabel" title="Save this chat as Markdown" aria-label="Save this chat">
             <svg class="st-icon"><use href="web/sprite.svg#i-download"/></svg></button>
           <button type="button" class="st-btn st-btn--icon" id="sampling-btn" title="Sampling and thinking" aria-label="Sampling and thinking">
             <svg class="st-icon"><use href="web/sprite.svg#i-settings"/></svg></button>
           <span class="spacer"></span>
           <span class="composer-hint" id="composer-hint"></span>
           <button type="button" class="st-btn st-btn--icon" id="composer-collapse" title="Collapse composer" aria-label="Collapse composer" aria-controls="input"><svg class="st-icon" aria-hidden="true"><use href="web/sprite.svg#i-chevron"/></svg></button>
-          <button type="button" class="st-btn st-btn--secondary st-btn--icon" id="stop-btn" aria-label="Stop generating" title="Stop generating" hidden>
+          <button type="button" class="st-btn st-btn--secondary st-btn--icon" id="stop-btn" aria-label="Stop" title="Stop" data-i18n-label="composer.stop" data-i18n-title="composer.stop" hidden>
             <svg class="st-icon st-icon--sm"><use href="web/sprite.svg#i-stop"/></svg></button>
-          <button type="submit" class="st-btn st-btn--primary st-btn--send" id="send-btn" aria-label="Send">
+          <button type="submit" class="st-btn st-btn--primary st-btn--send" id="send-btn" data-i18n-label="composer.send" aria-label="Send">
             <svg class="st-icon"><use href="web/sprite.svg#i-send"/></svg></button>
         </div>
       </form>
@@ -443,7 +443,7 @@
 <dialog id="threads-dialog" aria-labelledby="threads-title">
   <div class="thread-actions"><h2 id="threads-title">Saved chats</h2><button class="st-btn" id="threads-close" autofocus>Close</button></div>
   <p class="muted small">Saved in this browser on this Strata address. Export important chats for a separate copy. Uploaded files and edit references need reattaching.</p>
-  <div class="thread-actions"><input class="st-input" id="threads-search" type="search" placeholder="Search titles" aria-label="Search chat titles"><button class="st-btn" id="threads-new">New chat</button></div>
+  <div class="thread-actions"><input class="st-input" id="threads-search" type="search" placeholder="Search titles" aria-label="Search chat titles"><button class="st-btn" id="threads-new" data-i18n="chat.new">New chat</button></div>
   <p id="threads-status" role="status"></p>
   <div id="threads-list"></div>
   <form id="threads-editor" hidden>
