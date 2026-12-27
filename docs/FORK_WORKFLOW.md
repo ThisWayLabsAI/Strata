@@ -2,46 +2,41 @@
 
 This is the repository's authoritative maintenance workflow. The machine guide at `C:\AI\Strata-controls\Strata Fork Workflow.md` contains local launcher details; use this document for branch, publication and upstream-update policy. Current deployed revisions and verification evidence belong in [the handoff](THISWAYLABS_HANDOFF.md).
 
-## Current layout (2026-12-15)
+## Current layout (2026-12-27)
 
-- Fork `thiswaylabs` is the deployed release. Since 2026-12-15 it is upstream Strata 0.2.31 with the fork customizations
-  (update/upstream-0.2.31-20261214) plus local Qwen4 fixes (branch `deploy/qwen4-20261215`).
-- Live runs from `C:\AI\Strata-0.2.31`: a worktree of `C:\AI\Strata-dev` on `deploy/qwen4-20261215` (the same commit as
-  `thiswaylabs` when deployed). It has its own `.venv`, engines in `runtime\` and run configs `strata-*.json`. None of these
-  are in Git; the configs hold the API key.
-- `C:\AI\Strata` is the previous release (0.2.0-beta, `c4152d27`), kept only for rollback until about 2026-12-22. It is
-  on branch `rollback/live-0.2.0-20261215` (tag `pre-0.2.31-20261215-110659`,
-  backup `C:\AI\Strata-data\backups\pre-0.2.31-20261215-110659`, script `C:\AI\Strata-data\build\deploy-0.2.31\9-rollback.ps1`).
-- The main `C:\AI\Strata-dev` checkout is on `thiswaylabs` and has the 0.2.31 layout.
-- The three `Start Strata Dev` launchers in `C:\AI\Strata-controls` are retired. They started `serve\server.py`, which is not
-  at that path in the 0.2.31 layout. On 2026-12-15 they were renamed to end in `.old-layout`. They have no replacement yet.
-- Engines in `runtime\engine`: `strata.exe` (CUDA 13.3, sm_86, built from engine/ by
-  `C:\AI\Strata-data\backups\upstream-20261214\build-candidate.cmd`) and `strata-q4-lite.exe` 0.1.80 (Qwen4 `.strata` packs, built
-  from engine/src/q4lite by `C:\AI\Strata-data\build\build-q4lite.cmd`). Rebuild both when an update changes engine/.
-- The controls set `STRATA_Q4LITE_VISION=1` so the locally built Qwen4 engine reads pictures.
-- Models: Qwen4 Balanced-v3 abliterated (autostart default) and official Qwen4 Balanced-v3, and Qwen3.8 Original/SC117/IQ3_XXS.
+- `thiswaylabs` is the deployed release: upstream Strata 0.2.44 with the fork customizations. The deployed code is `460aefee3`;
+  later commits that only change docs do not need a deployment.
+- Live runs from `C:\AI\Strata-0.2.44`, a worktree of `C:\AI\Strata-dev` on `sync/upstream-0.2.44`. It has its own `.venv`, engines in
+  `runtime\` and run configs `strata-*.json`. None of these are in Git; the configs hold the API key.
+- Rollback copy: `C:\AI\Strata-0.2.31` (`c5d9c7571`), with `C:\AI\Strata-data\build\deploy-0.2.44\9-rollback.ps1`.
+- `C:\AI\Strata` (0.2.0) must stay for now: the Qwen3.8 configs read `data\expert-profile.bin` from it, the Original log is written
+  there, and the `Strata - Qwen` task uses it as its working directory.
+- Engines are upstream's 0.1.94 cuda13 packages, not local builds: `runtime\engine-qwen4` (`strata-q4-lite-0.1.94`; it holds
+  `strata.exe`) and `runtime\engine` (`strata-engine-0.1.94`, Qwen3.8). `STRATA_Q4LITE_VISION` is no longer used.
+- Qwen4 models are converted for the main engine, one folder per model, under `C:\AI\Strata-data\packs\qwen4-main`. Do not run upstream's
+  `strata models move-to-main`: it would put the official and the abliterated Balanced in one folder.
+- The browser page (`terminal/serve/web`) and its tests are this fork's own. Upstream's 0.2.41 redesign is not included.
+- Models: Qwen4 Balanced-v3 abliterated (autostart default), official Qwen4 Balanced-v3, and Qwen3.8 Original/SC117/IQ3_XXS.
   In-chat switching works within Qwen3.8; switching between the families uses the `Switch to ... .cmd` files.
+- The `Start Strata Dev` launchers are retired and have no replacement yet.
 
 ## Next upstream update (current procedure)
 
-1. In `C:\AI\Strata-dev`: `git fetch upstream`, fast-forward `main` to `upstream/main`, push `main` to `origin` (never force).
-2. Create `update/upstream-<version>-<date>` from `origin/thiswaylabs`, merge `upstream/main`, resolve, test, push, and open a
-   draft PR into `thiswaylabs` inside the fork.
-3. `git worktree add C:\AI\Strata-<version> <branch>`. Create its `.venv` from `terminal\requirements.txt`, build both engines
-   into `runtime\`, and copy and adapt the run configs from the live folder.
-4. Test on port 8081 with live stopped: Qwen4 and Qwen3.8 chat, pictures, image generation, web tools, Original/SC117 switching.
-5. Deploy: back up the controls and configs, point the `C:\AI\Strata-controls` scripts at the new folder, and restart the
-   `Strata - Qwen` task. Then fast-forward `thiswaylabs` so it equals what runs. Keep the previous folder for rollback.
-
-
+1. Start from `origin/thiswaylabs`, never from an older local or `update/*` branch.
+2. Fast-forward `main` to the upstream release and push it (never force). Create `sync/upstream-<version>` from `origin/thiswaylabs`, merge
+   the release tag, keep the fork's page in `terminal/serve/web`, test and push.
+3. Copy `C:\AI\Strata-data\build\deploy-0.2.44` to `deploy-<version>` and update its versions, engine URLs and checksums. It builds the new
+   folder beside live, tests every model on port 8081, switches only if all tests pass, and restores the old version otherwise.
+   `make_configs.py` there converts from the 0.2.31 configs; from 0.2.44 on, the Qwen4 configs are already converted and are copied.
+4. When `report.json` says `deployed`, fast-forward `thiswaylabs` to the deployed commit. Keep the previous folder for rollback.
 
 ## Branches and publication
 
 - `upstream` is `https://github.com/Niko1221/Strata.git`.
 - `origin` is `https://github.com/ThisWayLabsAI/Strata.git`.
 - `main` is a clean upstream mirror; custom changes belong on branches from `thiswaylabs`.
-- `thiswaylabs` is tested stable source. Development is `C:\AI\Strata-dev`; live is `C:\AI\Strata-0.2.31`.
-  (Historical: live was `C:\AI\Strata` until 2026-12-15. That folder is now the rollback copy until about 2026-12-22.)
+- `thiswaylabs` is tested stable source. Development is `C:\AI\Strata-dev`; live is `C:\AI\Strata-0.2.44`.
+  (Historical: live was `C:\AI\Strata` until 2026-12-15. See "Current layout" for why that folder must stay.)
 - Feature/update branches are reviewed through PRs inside the fork, targeting `thiswaylabs`. Historical local fast-forwards were published after the authentication block was resolved. Preserve that shared history with merges and normal fast-forward pushes.
 
 Before publishing, inspect the commits and file versions being sent. Exclude keys, ignored machine configs, weights, packs, engines, outputs and local logs/backups. Verify authentication and push permission. After pushing, compare `git ls-remote origin refs/heads/thiswaylabs` with the intended stable commit; `git rev-list --left-right --count origin/thiswaylabs...thiswaylabs` should show `0 0`. Old local feature tips need no separate push when their commits are reachable from remote stable. An unmerged feature branch needs its own publication.
@@ -66,7 +61,7 @@ GitHub authentication is working as of 2026-10-17. Record actual failures if it 
 ## Mirror, deploy and roll back
 
 > **Historical where it describes updating live in place.** This section was written when live was `C:\AI\Strata`, which is now
-> the rollback copy until about 2026-12-22. Each release now gets its own folder: follow "Next upstream update" above to deploy.
+> an old copy. Each release now gets its own folder: follow "Next upstream update" above to deploy.
 > The safety checks below still apply.
 
 The clean `main` mirror may be fast-forwarded to a verified upstream revision and pushed with a normal push. This does not merge upstream into `thiswaylabs` or deploy it. If `main` has custom commits or the remote has diverged, investigate rather than rewriting it.

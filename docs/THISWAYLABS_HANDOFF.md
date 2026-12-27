@@ -2,6 +2,12 @@
 
 Updated 2026-11-10. Continue in `C:\AI\Strata-dev`; do not infer runtime state from these notes without checking Git and `/health`.
 
+## Upstream 0.2.44 deployed, 2026-12-27
+
+Live runs `460aefee3` from `C:\AI\Strata-0.2.44`. Passed on the RTX 3090 on port 8081: chat and pictures on all four run configs; image
+generation and chat after it on Qwen4 abliterated and Qwen3.8 Original; Original to SC117 and back; recall in a prompt of roughly 100K
+tokens on Qwen4 abliterated. Live check on 8080: chat and pictures, 112-158 tok/s. Not tested: web search and fetch, IQ3_XXS, Tailscale.
+
 ## Upstream 0.2.44 candidate, 2026-12-25
 
 Branch `sync/upstream-0.2.44` merges upstream `v0.2.44` (`464a7bde8`) on top of the 0.2.37 merge (`e4d98557a`, never deployed).
